@@ -20,11 +20,12 @@
 <section class="arena" id="arena"><div class="scene-label"><div class="eyebrow">FIELD STUDY 01 / CITY BLOCK</div><strong>Containment zone</strong></div><canvas id="world" aria-label="3D survival sandbox"></canvas><div class="scene-footer"><span class="chip"><b>●</b> Drag to orbit</span><span class="chip"><b>＋ / −</b> Zoom</span><span class="chip"><b>Click</b> Place unit</span></div><div class="pause-cover" id="pauseCover"><span>SIMULATION PAUSED</span></div><div class="toast" id="toast"></div></section>
 <aside class="side">
 <section class="card"><div class="card-head"><h2>Zone status</h2><span id="clock">00:00</span></div><div class="stats"><div class="stat survivor"><label>Survivors</label><strong id="survivorCount">0</strong><small>civilians + responders</small></div><div class="stat danger"><label>Infected</label><strong id="zombieCount">0</strong><small>active threats</small></div></div></section>
-<section class="card"><div class="card-head"><h2>Deploy a unit</h2><span>CLICK OR 1—4</span></div><div class="tools">
+<section class="card"><div class="card-head"><h2>Deploy a unit</h2><span>CLICK OR 1—5</span></div><div class="tools">
 <button class="tool active" data-kind="civilian"><em>1</em><i class="tool-icon">♟</i><span>Civilian<small>Flees danger</small></span></button>
 <button class="tool" data-kind="zombie"><em>2</em><i class="tool-icon">☣</i><span>Zombie<small>Hunts survivors</small></span></button>
 <button class="tool" data-kind="police"><em>3</em><i class="tool-icon">✦</i><span>Police<small>Armed response</small></span></button>
 <button class="tool" data-kind="medic"><em>4</em><i class="tool-icon">✚</i><span>Medic<small>Heals the injured</small></span></button>
+<button class="tool" data-kind="mech"><em>5</em><i class="tool-icon">♜</i><span>Trash Mech<small>Rat-piloted scrap tank</small></span></button>
 </div></section>
 <section class="card"><div class="card-head"><h2>Simulation controls</h2><span>SPACE TO PAUSE</span></div><div class="action-row"><button class="action" id="pauseBtn">Ⅱ &nbsp; Pause</button><button class="action secondary" id="clearBtn">Clear zone</button></div><div class="bottom"><span>SIMULATION SPEED</span><div class="speed"><button data-speed="0.5">½×</button><button class="on" data-speed="1">1×</button><button data-speed="2">2×</button></div></div></section>
 <section class="card event-card"><div class="card-head"><h2>Incident log</h2><span>LIVE FEED</span></div><div class="feed" id="feed"><div class="empty">All quiet. The zone is waiting for you.</div></div></section>
@@ -59,7 +60,7 @@ addPlanter(-7,-7);addPlanter(7,7);addPlanter(-7,7);addPlanter(7,-7);addBench(-4,
 for(const [x,z,c] of [[-8.1,-3,0xd9ddea],[8.1,3,0xd7e5e4]]){const b=box(board,x,.52,z,2.2,1.04,2.6,mat(c));b.position.y=.52;box(board,x,.62,z,2.22,.13,2.64,mat(0x727c91));for(let i=-1;i<=1;i++)box(board,x+i*.58,.72,z+1.31,.34,.35,.03,mat(0x9fb8c6),false)}
 
 const unitList=[];let selected='civilian',paused=false,speed=1,elapsed=0,spawnTimer=0,nextId=1,directorActive=true,effects=[];
-const colors={civilian:0x22283a,zombie:0x91a47b,police:0x5269d7,medic:0x38ae8e};
+const colors={civilian:0x22283a,zombie:0x91a47b,police:0x5269d7,medic:0x38ae8e,mech:0x7d8c73};
 function rand(min,max){return min+Math.random()*(max-min)}
 function groundPoint(x,z){return new THREE.Vector3(x,.07,z)}
 function makeUnit(kind,x,z){const root=new THREE.Group();root.position.set(x,.05,z);board.add(root);root.userData={kind,id:nextId++,hp:kind==='zombie'?168:100,attack:rand(.1,.8),wander:rand(0,3),speed:kind==='zombie'?.72:kind==='civilian'?1.12:.86,phase:rand(0,Math.PI*2),target:null};
@@ -67,10 +68,22 @@ function makeUnit(kind,x,z){const root=new THREE.Group();root.position.set(x,.05
  const sphere=(r,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;root.add(o);return o};
  const capsule=(r,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,h,3,8),m);o.position.set(x,y,z);o.castShadow=true;root.add(o);return o};
  // Ground shadow disc + stylized humanoid silhouette.
- const shadow=new THREE.Mesh(new THREE.CircleGeometry(.34,20),shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);
- const torso=capsule(kind==='civilian'?.055:.16,kind==='civilian'?.42:.27,kind==='civilian'?dark:cloth,0,.72,0);torso.rotation.z=kind==='zombie'?.18:0;
- const head=sphere(kind==='civilian'?.105:.19,skin,0,1.12,0);if(kind==='zombie'){head.rotation.z=-.12;}
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(kind==='mech'?.75:.34,20),shadowMat);shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;root.add(shadow);
+ const torso=capsule(kind==='civilian'?.055:.16,kind==='mech'?.18:(kind==='civilian'?'.42':'.27'),kind==='civilian'?dark:cloth,0,.72,0);torso.rotation.z=kind==='zombie'?.18:0;
+ const head=sphere(kind==='civilian'?.105:(kind==='mech'?.14:.19),skin,0,1.12,0);if(kind==='zombie'){head.rotation.z=-.12;}
  if(kind==='police'){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.1,12),mat(0x26345f));cap.position.set(0,1.3,0);cap.castShadow=true;root.add(cap);sphere(.048,mat(0xf2cc68),0,1.32,-.15);}
+ if(kind==='mech'){
+  const scrap=mat(0x69745e),rusty=mat(0x9a633e),darkMetal=mat(0x343a31),rat=mat(0xa89c8b),pink=mat(0xd38e88),lime=mat(0xb7db72);
+  const bin=new THREE.Mesh(new THREE.CylinderGeometry(.48,.54,.75,10,1,true),scrap);bin.position.set(0,.92,0);bin.castShadow=true;root.add(bin);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.49,.055,6,12),darkMetal);rim.rotation.x=Math.PI/2;rim.position.set(0,1.31,0);rim.castShadow=true;root.add(rim);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.08,10),rusty);lid.position.set(0,1.38,0);lid.castShadow=true;root.add(lid);
+  sphere(.12,rat,-.02,1.55,.28);sphere(.055,pink,-.13,1.62,.27);sphere(.055,pink,.09,1.62,.27);sphere(.018,mat(0x171b26),-.07,1.56,.39);sphere(.018,mat(0x171b26),.03,1.56,.39);sphere(.025,pink,-.02,1.48,.41);
+  for(const side of [-1,1]){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.28,5),mat(0xe6e0d3));whisker.position.set(side*.16,1.49,.43);whisker.rotation.z=side*.5;root.add(whisker)}
+  sphere(.24,rusty,-.43,.72,.03);sphere(.24,rusty,.43,.72,.03);
+  limb(-.28,.33,0,.58,.115,darkMetal);limb(.28,.33,0,.58,.115,darkMetal);
+  box(root,-.28,.05,.03,.32,.12,.42,darkMetal);box(root,.28,.05,.03,.32,.12,.42,darkMetal);
+  box(root,.56,.52,-.58,.7,.11,.11,rusty).rotation.z=-.12;sphere(.075,lime,.56,.82,-.57);
+ }
  if(kind==='medic'){const bag=box(root,.25,.62,.05,.2,.24,.19,mat(0xf4f4eb));box(root,.25,.62,-.06,.07,.15,.015,mat(0x48bd9a),false);box(root,.25,.62,-.06,.15,.055,.015,mat(0x48bd9a),false);}
  if(kind==='zombie'){sphere(.04,mat(0x472d34),-.07,1.14,-.16);sphere(.04,mat(0x472d34),.07,1.14,-.16);}
  // Thin limbs preserve the stick-figure civilian look while giving others a little weight.
@@ -84,7 +97,7 @@ function nearest(unit,filter,max=99){let best=null,dist=max;for(const u of unitL
 function randomPos(){return {x:rand(-8.7,8.7),z:rand(-8.7,8.7)}}
 function addLog(text,type=''){const feed=document.querySelector('#feed'),empty=feed.querySelector('.empty');if(empty)empty.remove();const row=document.createElement('div');row.className=`event ${type}`;const seconds=Math.floor(elapsed),stamp=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;row.innerHTML=`<i class="event-dot"></i><span>${text}</span><time>${stamp}</time>`;feed.prepend(row);while(feed.children.length>6)feed.lastElementChild.remove()}
 function toast(text){const t=document.querySelector('#toast');t.textContent=text;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1400)}
-function deploy(kind,x,z){x=THREE.MathUtils.clamp(x,-9.2,9.2);z=THREE.MathUtils.clamp(z,-9.2,9.2);makeUnit(kind,x,z);const names={civilian:'Civilian',zombie:'Zombie',police:'Police officer',medic:'Medic'};addLog(`<strong>${names[kind]}</strong> deployed to the zone`,kind==='zombie'?'danger':'good');updateStats()}
+function deploy(kind,x,z){x=THREE.MathUtils.clamp(x,-9.2,9.2);z=THREE.MathUtils.clamp(z,-9.2,9.2);makeUnit(kind,x,z);const names={civilian:'Civilian',zombie:'Zombie',police:'Police officer',medic:'Medic',mech:'Trash Mech'};addLog(`<strong>${names[kind]}</strong> deployed to the zone`,kind==='zombie'?'danger':'good');updateStats()}
 function updateStats(){const survivors=unitList.filter(u=>u.alive&&u.kind!=='zombie').length,infected=unitList.filter(u=>u.alive&&u.kind==='zombie').length;document.querySelector('#survivorCount').textContent=survivors;document.querySelector('#zombieCount').textContent=infected}
 function kill(u,by='the infected'){if(!u.alive)return;u.alive=false;board.remove(u.root);if(u.kind==='zombie')addLog(`<strong>Threat neutralized</strong> by ${by}`,'good');else addLog(`<strong>${u.kind==='civilian'?'Civilian':u.kind==='police'?'Officer':'Medic'} down</strong> — ${by}`,'danger');updateStats()}
 function fire(police,target){const from=police.root.position.clone().add(new THREE.Vector3(0,.8,0)),to=target.root.position.clone().add(new THREE.Vector3(0,.75,0));const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffd770,transparent:true,opacity:.95}));board.add(line);effects.push({obj:line,life:.12});target.hp-=28;target.hitFlash=.2;if(target.hp<=0)kill(target,'police fire')}
@@ -97,6 +110,7 @@ function simulate(dt){elapsed+=dt;spawnTimer+=dt;
   if(u.kind==='zombie'){const target=nearest(u,v=>v.kind!=='zombie'&&v.alive,30);if(target){if(target.d<.85){d.attack-=dt;if(d.attack<=0){d.attack=1.5;target.unit.hp-=24;target.unit.hitFlash=.25;if(target.unit.hp<=0)kill(target.unit,'a zombie attack')}}else moveToward(u,target.unit.root.position.x-u.root.position.x,target.unit.root.position.z-u.root.position.z,dt)}else wander(u,dt)}
   else if(u.kind==='police'){const target=nearest(u,v=>v.kind==='zombie',8);if(target){if(target.d<6){d.attack-=dt;if(d.attack<=0){d.attack=1.3;fire(u,target.unit)}}else moveToward(u,target.unit.root.position.x-u.root.position.x,target.unit.root.position.z-u.root.position.z,dt*.7)}else wander(u,dt)}
   else if(u.kind==='medic'){const hurt=nearest(u,v=>v.kind!=='zombie'&&v.hp<92,8);if(hurt){if(hurt.d<.95)heal(u,hurt.unit,dt);else moveToward(u,hurt.unit.root.position.x-u.root.position.x,hurt.unit.root.position.z-u.root.position.z,dt*.75)}else wander(u,dt)}
+  else if(u.kind==='mech'){const target=nearest(u,v=>v.kind==='zombie',9);if(target){if(target.d<7){d.attack-=dt;if(d.attack<=0){d.attack=1.55;fire(u,target.unit);target.unit.hp-=18;target.unit.hitFlash=.2;if(target.unit.hp<=0)kill(target.unit,'the Trash Mech')}}else moveToward(u,target.unit.root.position.x-u.root.position.x,target.unit.root.position.z-u.root.position.z,dt*.62)}else wander(u,dt)}
   else{const danger=nearest(u,v=>v.kind==='zombie',5);if(danger){moveToward(u,u.root.position.x-danger.unit.root.position.x,u.root.position.z-danger.unit.root.position.z,dt*1.3)}else wander(u,dt)}
   const p=u.root.position;p.x=THREE.MathUtils.clamp(p.x,-9.35,9.35);p.z=THREE.MathUtils.clamp(p.z,-9.35,9.35);
   // Gentle obstacle avoidance around planters and benches.
@@ -122,7 +136,7 @@ document.querySelector('#pauseBtn').addEventListener('click',togglePause);
 document.querySelector('#clearBtn').addEventListener('click',()=>{directorActive=false;for(const u of unitList){if(u.alive)board.remove(u.root);u.alive=false}unitList.length=0;updateStats();addLog('<strong>Zone cleared</strong> — deploy a new team','good');toast('Zone cleared')});
 function reset(){for(const u of unitList)board.remove(u.root);unitList.length=0;directorActive=true;for(const e of effects)board.remove(e.obj);effects.length=0;elapsed=0;spawnTimer=0;paused=false;document.querySelector('#pauseCover').classList.remove('show');document.querySelector('#pauseBtn').innerHTML='Ⅱ &nbsp; Pause';document.querySelector('#feed').innerHTML='<div class="empty">All quiet. The zone is waiting for you.</div>';for(const b of document.querySelectorAll('.tool'))b.classList.toggle('active',b.dataset.kind==='civilian');selected='civilian';deploy('civilian',-2,1);deploy('civilian',2,-1);deploy('police',-1,-2);deploy('medic',1,2);deploy('zombie',0,6);addLog('<strong>Containment alert</strong> — protect the survivors','danger');toast('Simulation restarted')}
 document.querySelector('#resetTop').addEventListener('click',reset);
-window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();togglePause()}if(e.key.toLowerCase()==='r')reset();const kinds={1:'civilian',2:'zombie',3:'police',4:'medic'};if(kinds[e.key])document.querySelector(`.tool[data-kind="${kinds[e.key]}"]`).click()});
+window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;if(e.code==='Space'){e.preventDefault();togglePause()}if(e.key.toLowerCase()==='r')reset();const kinds={1:'civilian',2:'zombie',3:'police',4:'medic',5:'mech'};if(kinds[e.key])document.querySelector(`.tool[data-kind="${kinds[e.key]}"]`).click()});
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-(animate.last||now))/1000,.05);animate.last=now;if(!paused)simulate(dt*speed);for(const e of [...effects]){e.life-=dt;if(e.life<=0){board.remove(e.obj);effects.splice(effects.indexOf(e),1)}}renderer.render(scene,camera)}
 reset();requestAnimationFrame(animate);
 </script></body></html>
