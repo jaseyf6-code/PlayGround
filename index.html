@@ -37,7 +37,7 @@
 import * as THREE from '/three.module.js';
 const canvas=document.querySelector('#world'),stage=document.querySelector('#stage');
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});}catch(error){canvas.style.background='linear-gradient(135deg,#dce7e4,#f2f5f1)';document.querySelector('#hintText').innerHTML='WEBGL UNAVAILABLE · ENABLE HARDWARE ACCELERATION<br>CONTROLS REMAIN ACTIVE';toast('WebGL is unavailable. Enable hardware acceleration to view the 3D board.');throw error}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});}catch(error){canvas.style.background='linear-gradient(135deg,#dce7e4,#f2f5f1)';document.querySelector('#hintText').innerHTML='WEBGL UNAVAILABLE · ENABLE HARDWARE ACCELERATION<br>CONTROLS REMAIN ACTIVE';setTimeout(()=>toast('WebGL is unavailable. Enable hardware acceleration to view the 3D board.'),100);return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#d7e2df');scene.fog=new THREE.Fog('#d7e2df',29,58);
 const camera=new THREE.PerspectiveCamera(34,1,.1,100);let orbit={theta:Math.PI/4,phi:.95,radius:26,target:new THREE.Vector3(0,0,0)};
