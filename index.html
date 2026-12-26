@@ -73,16 +73,45 @@ function makeUnit(kind,x,z){const root=new THREE.Group();root.position.set(x,.05
  const head=sphere(kind==='civilian'?.105:(kind==='mech'?.14:.19),skin,0,1.12,0);if(kind==='zombie'){head.rotation.z=-.12;}
  if(kind==='police'){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.1,12),mat(0x26345f));cap.position.set(0,1.3,0);cap.castShadow=true;root.add(cap);sphere(.048,mat(0xf2cc68),0,1.32,-.15);}
  if(kind==='mech'){
-  const scrap=mat(0x69745e),rusty=mat(0x9a633e),darkMetal=mat(0x343a31),rat=mat(0xa89c8b),pink=mat(0xd38e88),lime=mat(0xb7db72);
+  const scrap=mat(0x69745e),rusty=mat(0x9a633e),darkMetal=mat(0x343a31),brass=mat(0xb7924a),blueScrap=mat(0x6479a5),rat=mat(0xa89c8b),pink=mat(0xd38e88),lime=mat(0xb7db72);
+  // The trash bin remains the one intact cockpit shell.
   const bin=new THREE.Mesh(new THREE.CylinderGeometry(.48,.54,.75,10,1,true),scrap);bin.position.set(0,.92,0);bin.castShadow=true;root.add(bin);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.49,.055,6,12),darkMetal);rim.rotation.x=Math.PI/2;rim.position.set(0,1.31,0);rim.castShadow=true;root.add(rim);
   const lid=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.08,10),rusty);lid.position.set(0,1.38,0);lid.castShadow=true;root.add(lid);
-  sphere(.12,rat,-.02,1.55,.28);sphere(.055,pink,-.13,1.62,.27);sphere(.055,pink,.09,1.62,.27);sphere(.018,mat(0x171b26),-.07,1.56,.39);sphere(.018,mat(0x171b26),.03,1.56,.39);sphere(.025,pink,-.02,1.48,.41);
-  for(const side of [-1,1]){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.28,5),mat(0xe6e0d3));whisker.position.set(side*.16,1.49,.43);whisker.rotation.z=side*.5;root.add(whisker)}
-  sphere(.24,rusty,-.43,.72,.03);sphere(.24,rusty,.43,.72,.03);
-  limb(-.28,.33,0,.58,.115,darkMetal);limb(.28,.33,0,.58,.115,darkMetal);
-  box(root,-.28,.05,.03,.32,.12,.42,darkMetal);box(root,.28,.05,.03,.32,.12,.42,darkMetal);
-  box(root,.56,.52,-.58,.7,.11,.11,rusty).rotation.z=-.12;sphere(.075,lime,.56,.82,-.57);
+
+  // Rat: head, ears, snout, eye pieces, paws, whiskers, and tail are separate parts.
+  sphere(.12,rat,-.02,1.55,.28);sphere(.055,pink,-.13,1.62,.27);sphere(.055,pink,.09,1.62,.27);
+  box(root,-.02,1.49,.43,.17,.09,.10,pink);sphere(.018,mat(0x171b26),-.07,1.56,.39);sphere(.018,mat(0x171b26),.03,1.56,.39);
+  for(const side of [-1,1]){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.25,5),mat(0xe6e0d3));whisker.position.set(side*.16,1.50,.43);whisker.rotation.z=side*.55;root.add(whisker)}
+  const tail=new THREE.Mesh(new THREE.TorusGeometry(.20,.018,5,14,Math.PI*1.35),pink);tail.position.set(.48,1.12,-.05);tail.rotation.z=-.7;tail.castShadow=true;root.add(tail);
+  box(root,-.12,1.38,.38,.09,.05,.11,rat);box(root,.08,1.38,.38,.09,.05,.11,rat);
+
+  // Separate mixed-scrap armor plates.
+  box(root,-.48,.86,.05,.28,.32,.18,rusty).rotation.z=.16;
+  box(root,.48,.86,.05,.28,.32,.18,blueScrap).rotation.z=-.16;
+  box(root,-.35,.62,-.38,.28,.22,.12,brass).rotation.y=.28;
+  box(root,.38,.62,-.36,.34,.18,.10,darkMetal).rotation.y=-.25;
+  box(root,0,.66,.39,.30,.16,.13,blueScrap).rotation.z=.08;
+
+  // Independent hip joints, piston legs, knees, and boot plates.
+  sphere(.14,brass,-.30,.48,.02);sphere(.14,brass,.30,.48,.02);
+  limb(-.30,.22,.02,.42,.085,darkMetal);limb(.30,.26,.02,.38,.085,darkMetal);
+  sphere(.09,rusty,-.30,.05,.02);sphere(.09,rusty,.30,.05,.02);
+  box(root,-.31,.02,-.02,.38,.13,.44,darkMetal).rotation.z=.12;
+  box(root,.31,.04,-.02,.34,.13,.40,rusty).rotation.z=-.12;
+
+  // Separate piston arms, clamps, and claw pieces.
+  limb(-.58,.72,.03,.52,.075,darkMetal);limb(.58,.72,.03,.52,.075,darkMetal);
+  box(root,-.68,.52,.03,.24,.12,.18,rusty).rotation.z=.35;
+  box(root,.68,.52,.03,.24,.12,.18,blueScrap).rotation.z=-.35;
+  box(root,-.76,.42,.03,.09,.22,.08,brass).rotation.z=-.55;
+  box(root,.76,.42,.03,.09,.22,.08,brass).rotation.z=.55;
+
+  // Loose salvaged weapon: pipe, clamp, battery, and lens.
+  box(root,.08,.78,-.58,.50,.13,.13,darkMetal).rotation.z=-.12;
+  box(root,.43,.70,-.58,.45,.09,.09,rusty).rotation.z=-.12;
+  box(root,-.06,.92,-.54,.18,.18,.12,brass).rotation.z=.18;
+  box(root,.62,.63,-.58,.10,.18,.16,blueScrap);sphere(.075,lime,.68,.63,-.58);
  }
  if(kind==='medic'){const bag=box(root,.25,.62,.05,.2,.24,.19,mat(0xf4f4eb));box(root,.25,.62,-.06,.07,.15,.015,mat(0x48bd9a),false);box(root,.25,.62,-.06,.15,.055,.015,mat(0x48bd9a),false);}
  if(kind==='zombie'){sphere(.04,mat(0x472d34),-.07,1.14,-.16);sphere(.04,mat(0x472d34),.07,1.14,-.16);}
